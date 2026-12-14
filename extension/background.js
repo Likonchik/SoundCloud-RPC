@@ -6,7 +6,8 @@
 
   const DEFAULT_SETTINGS = {
     enabled: true,
-    clientId: "",
+    clientId: "1579880361859612772",
+    language: "auto",
     showOnPause: true,
     showButtons: true,
     activityType: 2, // 2 = Listening, 0 = Playing
@@ -17,7 +18,7 @@
   let lastActivitySent = null;
   let lastRpcStatus = {
     ok: false,
-    message: "Ожидание подключения...",
+    status: "checking",
     socketPath: null,
     updatedAt: null,
   };
@@ -39,9 +40,17 @@
     return fallback;
   }
 
+  function normalizeSettings(values) {
+    const clientId = String(values.clientId || "").trim();
+    return {
+      ...DEFAULT_SETTINGS, ...values,
+      clientId: /^\d{17,20}$/.test(clientId) ? clientId : DEFAULT_SETTINGS.clientId,
+    };
+  }
+
   async function loadSettings() {
     const stored = await browser.storage.local.get(DEFAULT_SETTINGS);
-    settings = { ...DEFAULT_SETTINGS, ...stored };
+    settings = normalizeSettings(stored);
   }
 
   function ensureNativePort() {
@@ -49,27 +58,29 @@
     try {
       nativePort = browser.runtime.connectNative(NATIVE_HOST_NAME);
       nativePort.onMessage.addListener((resp) => {
-        if (resp?.ok) {
+        if (resp?.ok && resp.connected !== false && !resp.connect_error) {
           lastRpcStatus = {
             ok: true,
-            message: resp.cleared ? "Статус очищен" : "Подключено к Discord",
+            status: "connected",
             socketPath: resp.socket_path || lastRpcStatus.socketPath,
             updatedAt: Date.now(),
           };
         } else {
           lastRpcStatus = {
             ok: false,
-            message: resp?.error || resp?.connect_error || "Ошибка Discord IPC",
+            status: "offline",
+            message: resp?.error || resp?.connect_error,
             socketPath: resp?.socket_path || null,
             updatedAt: Date.now(),
           };
         }
       });
       nativePort.onDisconnect.addListener((p) => {
-        const errMsg = p?.error?.message || browser.runtime.lastError?.message || "Native host отключён";
+        const errMsg = p?.error?.message || browser.runtime.lastError?.message;
         nativePort = null;
         lastRpcStatus = {
           ok: false,
+          status: "hostError",
           message: errMsg,
           socketPath: null,
           updatedAt: Date.now(),
@@ -80,7 +91,8 @@
       nativePort = null;
       lastRpcStatus = {
         ok: false,
-        message: err?.message || "Не удалось запустить native host",
+        status: "hostError",
+        message: err?.message,
         socketPath: null,
         updatedAt: Date.now(),
       };
@@ -97,7 +109,8 @@
       nativePort = null;
       lastRpcStatus = {
         ok: false,
-        message: err?.message || "Ошибка отправки в native host",
+        status: "hostError",
+        message: err?.message,
         socketPath: null,
         updatedAt: Date.now(),
       };
@@ -117,9 +130,10 @@
   }
 
   function buildActivity(st) {
-    const details = truncate(ensureMinLen(st.title, "Unknown Track"), 128);
+    const t = key => translate(settings.language, key);
+    const details = truncate(ensureMinLen(st.title, t("track")), 128);
 
-    const stateParts = [`by ${st.artist || "SoundCloud Artist"}`];
+    const stateParts = [st.artist || "SoundCloud"];
     if (st.playlist) {
       stateParts.push(st.playlist);
     }
@@ -133,7 +147,7 @@
       const dur = st.durationText || "0:00";
       extraParts.push(`⏸ ${pos} / ${dur}`);
     }
-    if (st.isLiked) extraParts.push("♥ Liked");
+    if (st.isLiked) extraParts.push("♥ " + t("liked"));
     if (st.genre) extraParts.push(`#${st.genre}`);
     if (st.plays) extraParts.push(`▶ ${st.plays}`);
     if (st.likes) extraParts.push(`♥ ${st.likes}`);
@@ -143,7 +157,7 @@
     const largeText = truncate(ensureMinLen(extraParts.join(" • ")), 128);
 
     const smallText = truncate(
-      `${st.isPlaying ? "Playing" : "Paused"} on SoundCloud${st.isLiked ? " • ♥" : ""}`,
+      `${t(st.isPlaying ? "playing" : "paused")} · SoundCloud${st.isLiked ? " • ♥" : ""}`,
       128
     );
 
@@ -178,12 +192,12 @@
       const buttons = [];
       if (st.trackUrl && st.trackUrl.startsWith("https://")) {
         buttons.push({
-          label: "Listen on SoundCloud",
+          label: t("listen"),
           url: st.trackUrl,
         });
       }
       if (st.artistUrl && st.artistUrl.startsWith("https://")) {
-        const artistLabel = truncate(`Artist: ${st.artist || "Profile"}`, 32);
+        const artistLabel = truncate(st.artist ? `${t("artist")}: ${st.artist}` : t("artist"), 32);
         buttons.push({
           label: ensureMinLen(artistLabel, "Artist Profile"),
           url: st.artistUrl,
@@ -199,18 +213,9 @@
 
   function syncPresence() {
     if (!settings.enabled) {
+      if (!lastActivitySent) return;
       lastActivitySent = null;
       sendNative({ action: "clear_activity", client_id: settings.clientId });
-      return;
-    }
-
-    if (!settings.clientId || !settings.clientId.trim()) {
-      lastRpcStatus = {
-        ok: false,
-        message: "Укажите Discord Client ID в настройках",
-        socketPath: null,
-        updatedAt: Date.now(),
-      };
       return;
     }
 
@@ -232,7 +237,12 @@
     });
   }
 
-  browser.runtime.onMessage.addListener((msg, sender) => {
+  const ready = loadSettings().then(() => {
+    if (settings.enabled) sendNative({ action: "ping", client_id: settings.clientId });
+  });
+
+  browser.runtime.onMessage.addListener(async (msg, sender) => {
+    await ready;
     if (msg?.type === "SC_STATE_UPDATE") {
       const tabId = sender?.tab?.id;
       if (typeof tabId === "number") {
@@ -249,21 +259,28 @@
     if (msg?.type === "POPUP_GET_STATUS") {
       return Promise.resolve({
         settings,
+        defaultClientId: DEFAULT_SETTINGS.clientId,
         activeTrack: pickActiveState(),
         rpcStatus: lastRpcStatus,
       });
     }
 
     if (msg?.type === "POPUP_UPDATE_SETTINGS") {
-      settings = { ...settings, ...(msg.payload || {}) };
-      return browser.storage.local.set(settings).then(() => {
+      const previous = settings;
+      const next = normalizeSettings({ ...settings, ...msg.payload });
+      return browser.storage.local.set(next).then(() => {
+        settings = next;
+        if (settings.enabled && (!previous.enabled || previous.clientId !== settings.clientId)) {
+          sendNative({ action: "ping", client_id: settings.clientId });
+        }
         syncPresence();
         return { ok: true, settings, rpcStatus: lastRpcStatus };
       });
     }
 
     if (msg?.type === "POPUP_PING_HOST") {
-      sendNative({ action: "ping", client_id: settings.clientId?.trim() || "" });
+      lastRpcStatus = { ok: false, status: "checking" };
+      sendNative({ action: "ping", client_id: settings.clientId });
       return Promise.resolve({ ok: true });
     }
 
@@ -284,9 +301,4 @@
     }
   });
 
-  loadSettings().then(() => {
-    if (settings.clientId) {
-      sendNative({ action: "ping", client_id: settings.clientId.trim() });
-    }
-  });
 })();

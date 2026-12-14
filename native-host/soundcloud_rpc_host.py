@@ -216,7 +216,10 @@ def main():
                     "socket_path": ipc.socket_path,
                     "available_sockets": sockets,
                 }
-                if client_id and ipc.sock is None and sockets:
+                if client_id:
+                    if ipc.socket_path not in sockets or ipc.client_id != client_id:
+                        ipc.close()
+                        resp.update(connected=False, socket_path=None)
                     try:
                         ipc.ensure_connected(client_id)
                         resp["connected"] = True

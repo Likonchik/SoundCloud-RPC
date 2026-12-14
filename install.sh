@@ -2,47 +2,29 @@
 set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-HOST_SCRIPT="${ROOT_DIR}/native-host/soundcloud_rpc_host.py"
-HOST_NAME="soundcloud_discord_rpc"
-EXT_ID="soundcloud-discord-rpc@zen.local"
+HOST_SCRIPT="$ROOT_DIR/native-host/soundcloud_rpc_host.py"
+chmod +x "$HOST_SCRIPT"
 
-chmod +x "${HOST_SCRIPT}"
+python3 - "$HOST_SCRIPT" <<'PY'
+import json
+from pathlib import Path
+import sys
 
-MANIFEST_JSON=$(cat <<EOF
-{
-  "name": "${HOST_NAME}",
-  "description": "Native Messaging Host for SoundCloud Discord RPC",
-  "path": "${HOST_SCRIPT}",
-  "type": "stdio",
-  "allowed_extensions": [
-    "${EXT_ID}"
-  ]
+manifest = {
+    "name": "soundcloud_discord_rpc",
+    "description": "Native Messaging Host for SoundCloud Discord RPC",
+    "path": sys.argv[1],
+    "type": "stdio",
+    "allowed_extensions": ["soundcloud-discord-rpc@zen.local"],
 }
-EOF
-)
+for browser in (".mozilla", ".config/zen"):
+    folder = Path.home() / browser / "native-messaging-hosts"
+    folder.mkdir(parents=True, exist_ok=True)
+    target = folder / (manifest["name"] + ".json")
+    target.write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
+    print("Registered:", target)
+PY
 
-TARGETS=(
-  "${HOME}/.mozilla/native-messaging-hosts"
-  "${HOME}/.config/zen/native-messaging-hosts"
-)
-
-for dir in "${TARGETS[@]}"; do
-  mkdir -p "${dir}"
-  printf '%s\n' "${MANIFEST_JSON}" > "${dir}/${HOST_NAME}.json"
-  echo "Installed native host manifest: ${dir}/${HOST_NAME}.json"
-done
-
-mkdir -p "${ROOT_DIR}/dist"
-rm -f "${ROOT_DIR}/dist/soundcloud-discord-rpc.xpi"
-(
-  cd "${ROOT_DIR}/extension"
-  zip -qr "${ROOT_DIR}/dist/soundcloud-discord-rpc.xpi" .
-)
-
-echo "Built XPI package: ${ROOT_DIR}/dist/soundcloud-discord-rpc.xpi"
-echo ""
-echo "Next steps in Zen Browser:"
-echo "  1. Open about:debugging#/runtime/this-firefox -> 'Load Temporary Add-on...' -> select ${ROOT_DIR}/extension/manifest.json"
-echo "     (Or if xpinstall.signatures.required is false in about:config, drag-and-drop dist/soundcloud-discord-rpc.xpi into Zen)"
-echo "  2. Create an app named 'SoundCloud' at https://discord.com/developers/applications and copy its Application ID (Client ID)."
-echo "  3. Click the extension icon in Zen, paste the Client ID, and press Save."
+echo "Start Discord Desktop and open about:debugging#/runtime/this-firefox"
+echo "Choose Load Temporary Add-on and select $ROOT_DIR/extension/manifest.json"
+echo "Play a track on SoundCloud. The Discord Client ID is already configured."

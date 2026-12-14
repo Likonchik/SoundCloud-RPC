@@ -84,6 +84,9 @@
     if (!href) return "";
     try {
       const url = new URL(href, "https://soundcloud.com");
+      if (url.protocol !== "https:" || !/(^|\.)soundcloud\.com$/.test(url.hostname)) return "";
+      // Private share links can include a secret in the third path segment.
+      if (url.pathname.split("/").filter(Boolean).length > 2) return "";
       return `${url.origin}${url.pathname}`;
     } catch (_) {
       return "";

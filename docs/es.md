@@ -1,0 +1,22 @@
+# SoundCloud RPC · Español
+
+[Descargar para Linux](https://github.com/Likonchik/SoundCloud-RPC/releases/tag/v1.1.0) · [English](../README.md)
+
+Comparte lo que escuchas en SoundCloud desde tu perfil de Discord. Tus amigos verán la portada, el título, el artista y el progreso de la pista.
+
+## Instalación
+
+Necesitas Linux, Firefox 109+ o Zen, Bash, Python 3 y la aplicación de escritorio de Discord.
+
+1. Descarga **SoundCloud-RPC-1.1.0-linux.zip** y extrae el archivo en una carpeta permanente. El XPI por sí solo no incluye el conector local.
+2. Abre una terminal en esa carpeta y ejecuta `bash install.sh` sin sudo. Si mueves la carpeta, repite este paso.
+3. Inicia Discord. Abre `about:debugging#/runtime/this-firefox` en el navegador, pulsa «Cargar complemento temporal» y elige `extension/manifest.json`.
+4. Recarga SoundCloud y reproduce una pista. Pulsa la nube naranja y elige «Probar conexión».
+
+Esta versión no está firmada. Repite el paso 3 cada vez que reinicies el navegador.
+
+## Ajustes
+
+Elige entre «Escuchando» y «Jugando», cambia el idioma y decide si quieres mostrar enlaces y pistas en pausa. El ID de cliente ya está configurado. Puedes cambiarlo o restablecerlo en «Avanzado».
+
+Discord puede mostrar datos de la pista, la portada, el progreso, la lista de reproducción, los «Me gusta» y los enlaces. Desactiva el interruptor superior antes de escuchar en privado.
