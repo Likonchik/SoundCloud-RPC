@@ -10,14 +10,18 @@ function setup(stored = {}) {
   const events = {};
   const hook = key => ({ addListener: fn => events[key] = fn });
   const sent = [];
-  const port = { onMessage: hook("response"), onDisconnect: hook("close"), postMessage: m => sent.push(m) };
+  const port = { disconnect: () => events.disconnected = true, onMessage: hook("response"), onDisconnect: hook("close"), postMessage: m => sent.push(m) };
   const browser = {
     runtime: { onMessage: hook("receive"), connectNative: () => port },
     tabs: { onUpdated: hook("updated"), onRemoved: hook("removed") },
     i18n: { getUILanguage: () => "ru-RU" },
     storage: { local: { get: async defaults => ({ ...defaults, ...stored }), set: async () => {} } },
   };
-  const ctx = vm.createContext({browser});
+  const ctx = vm.createContext({
+    browser,
+    setTimeout: fn => events.timer = fn,
+    clearTimeout: () => delete events.timer,
+  });
   vm.runInContext(source, ctx);
   const send = (type, payload) => events.receive({ type, payload }, { tab: { id: 1 } });
   return { ctx, events, sent, send, status: () => send("POPUP_GET_STATUS") };
@@ -68,4 +72,19 @@ test("track changes, translated buttons, pause, disable and reset", async () => 
   assert.equal(sent.at(-1).action, "clear_activity");
   await update({clientId: ""});
   assert.equal((await status()).settings.clientId, "1579880361859612772");
+});
+
+test("no host at startup or idle, active playback keeps it alive", async () => {
+  const { sent, events, status, send } = setup();
+  await send("SC_STATE_UPDATE", { active: false });
+  assert.equal(sent.length, 0);
+  await status();
+  assert.equal(sent[0].action, "ping");
+  events.timer();
+  assert.equal(events.disconnected, true);
+  await send("SC_STATE_UPDATE", { active: true, isPlaying: true, title: "Song" });
+  assert.equal(events.timer, undefined);
+  events.removed(1);
+  assert.equal(sent.at(-1).action, "clear_activity");
+  assert.equal(typeof events.timer, "function");
 });

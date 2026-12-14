@@ -2,3 +2,5 @@ dist/*.zip
 dist/SHA256SUMS
 __pycache__/
 dist/*.exe
+/native-host/target/
+/dist/soundcloud-rpc

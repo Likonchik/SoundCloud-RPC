@@ -26,11 +26,13 @@ Play a track on SoundCloud in **Firefox or Zen**. Your Discord profile shows the
 
 ## Get a track on your profile
 
-Use Firefox 109+ or Zen with Discord Desktop running under the same user. Choose the [release archive](https://github.com/Likonchik/SoundCloud-RPC/releases/tag/v1.2.0) for your system and extract it to a permanent, writable folder. The standalone XPI only contains the browser extension.
+Use Firefox 109+ or Zen with Discord Desktop running under the same user. Choose the [release archive](https://github.com/Likonchik/SoundCloud-RPC/releases/tag/v1.3.0) for your system and extract it to a permanent, writable folder. The standalone XPI only contains the browser extension.
+
+Both bridges are written in Rust. They start on demand and disconnect after 30 seconds without an active presence or an open popup.
 
 ### Windows 10/11 · x64
 
-1. Download **SoundCloud-RPC-1.2.0-windows-x64.zip** and extract it.
+1. Download **SoundCloud-RPC-1.3.0-windows-x64.zip** and extract it.
 2. Double-click **SoundCloud-RPC.exe** and confirm registration. This portable bridge writes its manifest beside the executable and registers it under `HKCU\Software\Mozilla\NativeMessagingHosts\soundcloud_discord_rpc`. No Python or administrator privileges are required. The browser starts the bridge when needed.
 3. Follow the browser steps below. If you move the folder, register it again.
 
@@ -38,7 +40,7 @@ The executable is unsigned. Tested under Wine with a simulated Discord IPC serve
 
 ### Linux
 
-Download **SoundCloud-RPC-1.2.0-linux.zip**. With Bash and Python 3 installed, run `bash install.sh` in the extracted folder. Repeat if you move it.
+Download **SoundCloud-RPC-1.3.0-linux.zip**. With Bash and Python 3 installed, run `bash install.sh` in the extracted folder. Repeat if you move it.
 
 ### Firefox or Zen
 
@@ -65,6 +67,20 @@ The public Discord application ID `1579880361859612772` is built in. You can ent
 
 ## Build locally
 
-Run `node --test tests/*.test.js` to check the background logic and translations. Run `bash build.sh` to generate the unsigned XPI, Linux bundle and checksums in `dist/`. Use `bash build.sh --windows` with Go 1.26+ to include the x64 archive. Building does not register the native host.
+On Linux, install stable Rust, Cargo and Python 3. Run `bash build.sh` to generate the unsigned XPI, the Linux bundle and checksums in `dist/`. Python handles packaging and Linux registration. The bridge runs as a standalone executable.
+
+For both release archives, put LLVM-MinGW on your PATH so that `x86_64-w64-mingw32-clang` is available. Then run
+
+```bash
+rustup target add x86_64-unknown-linux-musl x86_64-pc-windows-gnullvm
+RUST_TARGET=x86_64-unknown-linux-musl bash build.sh --windows
+```
+
+### Tests
+
+- `node --test tests/*.test.js` checks extension settings, language selection and idle shutdown.
+- `cargo test --locked --manifest-path native-host/Cargo.toml` checks the message format.
+- `python3 tests/bridge_memory.py dist/soundcloud-rpc` exercises 10,000 updates with a mock Discord socket and reports Linux RSS and private memory in KiB.
+- In an isolated Windows session with Discord closed, set `BRIDGE_EXE` to the absolute path of the extracted EXE. Run `cargo test --locked --manifest-path native-host/Cargo.toml -- --ignored` to test the packaged host against a simulated Discord named pipe.
 
 Independent community project. SoundCloud and Discord are trademarks of their respective owners.

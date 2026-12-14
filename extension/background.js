@@ -16,6 +16,19 @@
   let settings = { ...DEFAULT_SETTINGS };
   let nativePort = null;
   let lastActivitySent = null;
+  let idleTimer;
+
+  function scheduleDisconnect() {
+    clearTimeout(idleTimer);
+    if (!nativePort || lastActivitySent) return;
+    idleTimer = setTimeout(() => {
+      if (lastActivitySent || !nativePort) return;
+      const port = nativePort;
+      nativePort = null;
+      port.disconnect();
+      lastRpcStatus = { ok: false, status: "checking" };
+    }, 30000);
+  }
   let lastRpcStatus = {
     ok: false,
     status: "checking",
@@ -57,7 +70,9 @@
     if (nativePort) return nativePort;
     try {
       nativePort = browser.runtime.connectNative(NATIVE_HOST_NAME);
-      nativePort.onMessage.addListener((resp) => {
+      const port = nativePort;
+      port.onMessage.addListener((resp) => {
+        if (nativePort !== port) return;
         if (resp?.ok && resp.connected !== false && !resp.connect_error) {
           lastRpcStatus = {
             ok: true,
@@ -75,7 +90,8 @@
           };
         }
       });
-      nativePort.onDisconnect.addListener((p) => {
+      port.onDisconnect.addListener((p) => {
+        if (nativePort !== port) return;
         const errMsg = p?.error?.message || browser.runtime.lastError?.message;
         nativePort = null;
         lastRpcStatus = {
@@ -105,6 +121,7 @@
     if (!port) return;
     try {
       port.postMessage(payload);
+      scheduleDisconnect();
     } catch (err) {
       nativePort = null;
       lastRpcStatus = {
@@ -237,9 +254,7 @@
     });
   }
 
-  const ready = loadSettings().then(() => {
-    if (settings.enabled) sendNative({ action: "ping", client_id: settings.clientId });
-  });
+  const ready = loadSettings();
 
   browser.runtime.onMessage.addListener(async (msg, sender) => {
     await ready;
@@ -257,6 +272,10 @@
     }
 
     if (msg?.type === "POPUP_GET_STATUS") {
+      if (settings.enabled && !nativePort && lastRpcStatus.status === "checking") {
+        sendNative({ action: "ping", client_id: settings.clientId });
+      }
+      if (settings.enabled && !lastActivitySent) scheduleDisconnect();
       return Promise.resolve({
         settings,
         defaultClientId: DEFAULT_SETTINGS.clientId,

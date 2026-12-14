@@ -2,7 +2,11 @@
 set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-HOST_SCRIPT="$ROOT_DIR/native-host/soundcloud_rpc_host.py"
+HOST_SCRIPT="$ROOT_DIR/soundcloud-rpc"
+if [[ ! -f "$HOST_SCRIPT" ]]; then
+  HOST_SCRIPT="$ROOT_DIR/dist/soundcloud-rpc"
+  if [[ ! -f "$HOST_SCRIPT" ]]; then bash "$ROOT_DIR/build.sh"; fi
+fi
 chmod +x "$HOST_SCRIPT"
 
 python3 - "$HOST_SCRIPT" <<'PY'

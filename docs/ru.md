@@ -1,6 +1,6 @@
 # SoundCloud RPC · Русский
 
-[Скачать для Windows и Linux](https://github.com/Likonchik/SoundCloud-RPC/releases/tag/v1.2.0) · [English](../README.md)
+[Скачать для Windows и Linux](https://github.com/Likonchik/SoundCloud-RPC/releases/tag/v1.3.0) · [English](../README.md)
 
 <img align="right" src="popup-ru.png" width="280" alt="Пример панели с играющим треком">
 
@@ -10,7 +10,7 @@
 
 ### Windows 10/11 x64
 
-Скачай **SoundCloud-RPC-1.2.0-windows-x64.zip** и распакуй в постоянную папку с правом записи. Дважды щёлкни **SoundCloud-RPC.exe** и подтверди регистрацию. Python и права администратора не нужны. Далее выполни шаги 3–4 ниже. Для удаления закрой браузер и выполни `.\SoundCloud-RPC.exe --unregister` в PowerShell из этой папки.
+Скачай **SoundCloud-RPC-1.3.0-windows-x64.zip** и распакуй в постоянную папку с правом записи. Дважды щёлкни **SoundCloud-RPC.exe** и подтверди регистрацию. Python и права администратора не нужны. Далее выполни шаги 3–4 ниже. Для удаления закрой браузер и выполни `.\SoundCloud-RPC.exe --unregister` в PowerShell из этой папки.
 
 Сборка EXE без подписи. Проверена в Wine с имитацией Discord.
 
@@ -18,7 +18,7 @@
 
 Понадобятся Linux, Firefox 109+ или Zen, Python 3, Bash и настольный Discord.
 
-1. Скачай **SoundCloud-RPC-1.2.0-linux.zip** и распакуй в постоянную папку. В отдельном XPI нет моста для Discord.
+1. Скачай **SoundCloud-RPC-1.3.0-linux.zip** и распакуй в постоянную папку. В отдельном XPI нет моста для Discord.
 2. В этой папке открой терминал и выполни `bash install.sh` без sudo. Если переместишь папку, повтори команду.
 3. Запусти Discord. В браузере открой `about:debugging#/runtime/this-firefox`, нажми «Загрузить временное дополнение» и выбери `extension/manifest.json`.
 4. Обнови вкладку SoundCloud и включи музыку. Нажми на оранжевое облако и выбери «Проверить связь».

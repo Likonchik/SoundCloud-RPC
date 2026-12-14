@@ -2,9 +2,15 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 mkdir -p dist
+target="${RUST_TARGET:-$(rustc -vV | sed -n 's/^host: //p')}"
+cargo build --manifest-path native-host/Cargo.toml --release --locked --target "$target"
+install -m 755 "native-host/target/$target/release/soundcloud-rpc" dist/soundcloud-rpc
 if [[ ${1:-} == --windows ]]; then
-  (cd native-host/windows && GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build \
-    -trimpath -buildvcs=false -ldflags="-s -w -H windowsgui" -o ../../dist/SoundCloud-RPC.exe .)
+  win_target=x86_64-pc-windows-gnullvm
+  export CARGO_TARGET_X86_64_PC_WINDOWS_GNULLVM_LINKER="${CARGO_TARGET_X86_64_PC_WINDOWS_GNULLVM_LINKER:-x86_64-w64-mingw32-clang}"
+  export CARGO_TARGET_X86_64_PC_WINDOWS_GNULLVM_RUSTFLAGS="-C link-arg=-static -C target-feature=+crt-static"
+  cargo build --manifest-path native-host/Cargo.toml --release --locked --target "$win_target"
+  install -m 755 "native-host/target/$win_target/release/soundcloud-rpc.exe" dist/SoundCloud-RPC.exe
 fi
 python3 - "${1:-}" <<'PY'
 import hashlib
@@ -20,11 +26,11 @@ with ZipFile("dist/soundcloud-discord-rpc.xpi", "w", ZIP_DEFLATED) as xpi:
         xpi.write(p, p.relative_to(root))
 
 version = json.loads((root / "manifest.json").read_text())["version"]
-common = files + [Path("README.md"), *sorted(Path("docs").glob("*.md")), *sorted(Path("docs").glob("*.png"))]
+common = files + [Path("README.md"), Path("THIRD-PARTY-NOTICES.txt"), *sorted(Path("docs").glob("*.md")), *sorted(Path("docs").glob("*.png"))]
 artifacts = [Path("dist/soundcloud-discord-rpc.xpi")]
-platforms = {"linux": [Path("install.sh"), Path("native-host/soundcloud_rpc_host.py")]}
+platforms = {"linux": [Path("install.sh"), Path("dist/soundcloud-rpc")]}
 if sys.argv[1] == "--windows":
-    platforms["windows-x64"] = [Path("dist/SoundCloud-RPC.exe"), Path("native-host/windows/GO-LICENSE.txt")]
+    platforms["windows-x64"] = [Path("dist/SoundCloud-RPC.exe")]
 
 for platform, extras in platforms.items():
     name = f"SoundCloud-RPC-{version}-{platform}"
@@ -33,7 +39,7 @@ for platform, extras in platforms.items():
         for p in common:
             bundle.write(p, Path(name) / p)
         for p in extras:
-            bundle.write(p, Path(name) / (p.name if platform == "windows-x64" else p))
+            bundle.write(p, Path(name) / p.name)
     artifacts.append(archive)
 
 with open("dist/SHA256SUMS", "w") as checksums:
