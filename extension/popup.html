@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <title>SoundCloud Discord RPC</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <div class="container">
+    <header class="header">
+      <div class="brand">
+        <img src="icons/icon.svg" alt="Icon" class="brand-icon">
+        <div>
+          <h1>SoundCloud RPC</h1>
+          <span class="subtitle">Zen Browser → Discord</span>
+        </div>
+      </div>
+      <label class="switch" title="Включить / выключить RPC">
+        <input type="checkbox" id="enabledToggle">
+        <span class="slider"></span>
+      </label>
+    </header>
+
+    <section class="status-bar" id="statusBar">
+      <span class="dot" id="statusDot"></span>
+      <span class="status-text" id="statusText">Проверка...</span>
+    </section>
+
+    <section class="track-card" id="trackCard">
+      <img id="trackArt" class="track-art" src="icons/icon.svg" alt="Cover">
+      <div class="track-info">
+        <div class="track-title" id="trackTitle">Нет активного трека</div>
+        <div class="track-artist" id="trackArtist">Откройте soundcloud.com и включите музыку</div>
+        <div class="track-meta" id="trackMeta"></div>
+      </div>
+    </section>
+
+    <section class="settings">
+      <div class="field">
+        <label for="clientIdInput">
+          Discord Client ID
+          <a href="https://discord.com/developers/applications" target="_blank" rel="noreferrer">Создать App</a>
+        </label>
+        <div class="input-row">
+          <input type="text" id="clientIdInput" placeholder="Например: 1234567890123456789" autocomplete="off">
+          <button id="saveClientBtn" class="btn-primary">Сохранить</button>
+        </div>
+      </div>
+
+      <div class="field-row">
+        <label for="activityTypeSelect">Тип статуса в Discord</label>
+        <select id="activityTypeSelect">
+          <option value="2">Listening to (Слушает)</option>
+          <option value="0">Playing (Играет)</option>
+        </select>
+      </div>
+
+      <label class="checkbox-row">
+        <input type="checkbox" id="showOnPauseToggle">
+        <span>Показывать трек на паузе</span>
+      </label>
+
+      <label class="checkbox-row">
+        <input type="checkbox" id="showButtonsToggle">
+        <span>Кнопки «Listen on SoundCloud» и «Artist»</span>
+      </label>
+    </section>
+
+    <footer class="footer">
+      <button id="pingBtn" class="btn-secondary">Проверить Discord IPC</button>
+    </footer>
+  </div>
+  <script src="popup.js"></script>
+</body>
+</html>

@@ -1,0 +1,45 @@
+{
+  "manifest_version": 2,
+  "name": "SoundCloud Discord RPC",
+  "version": "1.0.0",
+  "description": "Rich Presence для SoundCloud в Discord: обложка трека, прогресс, исполнитель, жанр/плейлист и кнопки.",
+  "icons": {
+    "48": "icons/icon.svg",
+    "96": "icons/icon.svg"
+  },
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "soundcloud-discord-rpc@zen.local",
+      "strict_min_version": "109.0"
+    }
+  },
+  "permissions": [
+    "nativeMessaging",
+    "storage",
+    "tabs",
+    "*://soundcloud.com/*",
+    "*://*.soundcloud.com/*"
+  ],
+  "background": {
+    "scripts": [
+      "background.js"
+    ]
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "*://soundcloud.com/*",
+        "*://*.soundcloud.com/*"
+      ],
+      "js": [
+        "content.js"
+      ],
+      "run_at": "document_idle"
+    }
+  ],
+  "browser_action": {
+    "default_icon": "icons/icon.svg",
+    "default_title": "SoundCloud Discord RPC",
+    "default_popup": "popup.html"
+  }
+}
