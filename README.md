@@ -6,7 +6,7 @@
 
 **One less “what’s that track?” in your Discord chat.**
 
-[Download for Linux](https://github.com/Likonchik/SoundCloud-RPC/releases/latest) · [Русский](docs/ru.md) · [Українська](docs/uk.md) · [Deutsch](docs/de.md) · [Español](docs/es.md)
+[Download for Windows & Linux](https://github.com/Likonchik/SoundCloud-RPC/releases/latest) · [Русский](docs/ru.md) · [Українська](docs/uk.md) · [Deutsch](docs/de.md) · [Español](docs/es.md)
 
 </div>
 
@@ -26,18 +26,30 @@ Play a track on SoundCloud in **Firefox or Zen**. Your Discord profile shows the
 
 ## Get a track on your profile
 
-You need Linux, Firefox 109+ or Zen, Python 3, Bash and Discord Desktop running under the same user. The web version of Discord has no local IPC socket for the bridge.
+Use Firefox 109+ or Zen with Discord Desktop running under the same user. Choose the [release archive](https://github.com/Likonchik/SoundCloud-RPC/releases/tag/v1.2.0) for your system and extract it to a permanent, writable folder. The standalone XPI only contains the browser extension.
 
-1. Download **SoundCloud-RPC-1.1.0-linux.zip** from [Releases](https://github.com/Likonchik/SoundCloud-RPC/releases/tag/v1.1.0). Extract it somewhere you plan to keep it. The standalone XPI only contains the browser extension.
-2. Open a terminal in the extracted folder and run `bash install.sh`. This registers the Python bridge with Firefox and Zen for your user. Moving the folder? Run the script again from its new home.
-3. Start Discord Desktop. In the browser, open `about:debugging#/runtime/this-firefox`, click **Load Temporary Add-on**, and select `extension/manifest.json`.
-4. Reload any open SoundCloud tabs and [play a track](https://soundcloud.com/). Click the orange cloud and select **Test connection**.
+### Windows 10/11 · x64
 
-> **This build is unsigned.** Temporary loading lasts until the browser restarts. Repeat step 3 after a restart. The bridge registration stays in place.
+1. Download **SoundCloud-RPC-1.2.0-windows-x64.zip** and extract it.
+2. Double-click **SoundCloud-RPC.exe** and confirm registration. This portable bridge writes its manifest beside the executable and registers it under `HKCU\Software\Mozilla\NativeMessagingHosts\soundcloud_discord_rpc`. No Python or administrator privileges are required. The browser starts the bridge when needed.
+3. Follow the browser steps below. If you move the folder, register it again.
+
+The executable is unsigned. Tested under Wine with a simulated Discord IPC server. A full test on Windows with Discord Desktop is still pending.
+
+### Linux
+
+Download **SoundCloud-RPC-1.2.0-linux.zip**. With Bash and Python 3 installed, run `bash install.sh` in the extracted folder. Repeat if you move it.
+
+### Firefox or Zen
+
+1. Start Discord Desktop. In the browser, open `about:debugging#/runtime/this-firefox`, click **Load Temporary Add-on**, and select `extension/manifest.json`.
+2. Reload any open SoundCloud tabs and [play a track](https://soundcloud.com/). Click the orange cloud and select **Test connection**.
+
+> **This build is unsigned.** Temporary loading lasts until the browser restarts. Repeat browser step 1 after a restart. The bridge registration stays in place.
 
 ## What leaves your computer?
 
-The extension reads SoundCloud playback information. A local Python process sends activity to Discord through its IPC socket. This can include the track, artist, artwork URL, timing, playlist, genre, likes and links. **Turn presence off before listening privately.** Settings stay in browser storage.
+The extension reads SoundCloud playback information. The local Windows or Linux bridge sends activity to Discord through its IPC socket. This can include the track, artist, artwork URL, timing, playlist, genre, likes and links. **Turn presence off before listening privately.** Settings stay in browser storage.
 
 The public Discord application ID `1579880361859612772` is built in. You can enter your own in **Advanced** and restore the default at any time. No Discord password, user token or developer account is required.
 
@@ -45,13 +57,14 @@ The public Discord application ID `1579880361859612772` is built in. You can ent
 
 | Symptom | What to check |
 | --- | --- |
-| Check the native host | Run `bash install.sh` again from the extracted folder. Check that the browser can run the Python file there. |
+| Check the native host | Run the EXE again on Windows or repeat `bash install.sh` on Linux. |
 | Discord unavailable | Start Discord Desktop and test the connection. Sandboxed installs may block access to the IPC socket. Hover over the status for error details. |
 | Connected but no track | Reload SoundCloud, resume playback and check Discord’s activity privacy settings. |
-| Removing the extension | Remove the add-on and delete `soundcloud_discord_rpc.json` from `~/.mozilla/native-messaging-hosts/` and `~/.config/zen/native-messaging-hosts/`. |
+| Remove on Windows | Remove the add-on, close the browser and run `.\SoundCloud-RPC.exe --unregister` in PowerShell from the extracted folder before deleting it. |
+| Remove on Linux | Remove the add-on and delete `soundcloud_discord_rpc.json` from `~/.mozilla/native-messaging-hosts/` and `~/.config/zen/native-messaging-hosts/`. |
 
 ## Build locally
 
-Run `node --test tests/*.test.js` to check the background logic and translations. Run `bash build.sh` to generate the unsigned XPI, Linux bundle and checksums in `dist/`. Building does not register the native host.
+Run `node --test tests/*.test.js` to check the background logic and translations. Run `bash build.sh` to generate the unsigned XPI, Linux bundle and checksums in `dist/`. Use `bash build.sh --windows` with Go 1.26+ to include the x64 archive. Building does not register the native host.
 
 Independent community project. SoundCloud and Discord are trademarks of their respective owners.

@@ -2,7 +2,13 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 mkdir -p dist
-python3 - <<'PY'
+if [[ ${1:-} == --windows ]]; then
+  (cd native-host/windows && GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build \
+    -trimpath -buildvcs=false -ldflags="-s -w -H windowsgui" -o ../../dist/SoundCloud-RPC.exe .)
+fi
+python3 - "${1:-}" <<'PY'
+import hashlib
+import sys
 import json
 from pathlib import Path
 from zipfile import ZipFile, ZIP_DEFLATED
@@ -14,10 +20,23 @@ with ZipFile("dist/soundcloud-discord-rpc.xpi", "w", ZIP_DEFLATED) as xpi:
         xpi.write(p, p.relative_to(root))
 
 version = json.loads((root / "manifest.json").read_text())["version"]
-name = f"SoundCloud-RPC-{version}-linux"
-with ZipFile(f"dist/{name}.zip", "w", ZIP_DEFLATED) as bundle:
-    for p in files + [Path("install.sh"), Path("native-host/soundcloud_rpc_host.py"),
-                      Path("README.md"), *sorted(Path("docs").glob("*.md")), *sorted(Path("docs").glob("*.png"))]:
-        bundle.write(p, Path(name) / p)
+common = files + [Path("README.md"), *sorted(Path("docs").glob("*.md")), *sorted(Path("docs").glob("*.png"))]
+artifacts = [Path("dist/soundcloud-discord-rpc.xpi")]
+platforms = {"linux": [Path("install.sh"), Path("native-host/soundcloud_rpc_host.py")]}
+if sys.argv[1] == "--windows":
+    platforms["windows-x64"] = [Path("dist/SoundCloud-RPC.exe"), Path("native-host/windows/GO-LICENSE.txt")]
+
+for platform, extras in platforms.items():
+    name = f"SoundCloud-RPC-{version}-{platform}"
+    archive = Path("dist") / (name + ".zip")
+    with ZipFile(archive, "w", ZIP_DEFLATED) as bundle:
+        for p in common:
+            bundle.write(p, Path(name) / p)
+        for p in extras:
+            bundle.write(p, Path(name) / (p.name if platform == "windows-x64" else p))
+    artifacts.append(archive)
+
+with open("dist/SHA256SUMS", "w") as checksums:
+    for artifact in artifacts:
+        print(hashlib.sha256(artifact.read_bytes()).hexdigest(), artifact.name, sep="  ", file=checksums)
 PY
-(cd dist && sha256sum soundcloud-discord-rpc.xpi SoundCloud-RPC-*-linux.zip > SHA256SUMS)
